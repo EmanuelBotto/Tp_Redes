@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Inventario - Sistema de Redes</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .inventory-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .inventory-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 2rem;
+            border-radius: 10px;
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+        
+        .inventory-actions {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+        
+        .inventory-table-container {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        
+        .inventory-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .inventory-table th {
+            background: #f8f9fa;
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+            color: #495057;
+            border-bottom: 2px solid #dee2e6;
+        }
+        
+        .inventory-table td {
+            padding: 1rem;
+            border-bottom: 1px solid #dee2e6;
+            vertical-align: middle;
+        }
+        
+        .inventory-table tr:hover {
+            background: #f8f9fa;
+        }
+        
+        .product-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        .btn-sm {
+            padding: 0.375rem 0.75rem;
+            font-size: 0.875rem;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+        
+        .modal-content {
+            background-color: white;
+            margin: 5% auto;
+            padding: 2rem;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid #dee2e6;
+        }
+        
+        .close {
+            color: #aaa;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        
+        .close:hover {
+            color: #000;
+        }
+        
+        .form-group {
+            margin-bottom: 1rem;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: #495057;
+        }
+        
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #ced4da;
+            border-radius: 5px;
+            font-size: 1rem;
+        }
+        
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 10px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+        
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 0.5rem;
+        }
+        
+        .stat-label {
+            color: #6c757d;
+            font-size: 0.9rem;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: #6c757d;
+        }
+        
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 1rem;
+            border-radius: 5px;
+            margin: 1rem 0;
+        }
+        
+        .success {
+            background: #d4edda;
+            color: #155724;
+            padding: 1rem;
+            border-radius: 5px;
+            margin: 1rem 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="inventory-container">
+        <!-- Header -->
+        <div class="inventory-header">
+            <h1>Gestión de Inventario</h1>
+            <p>Sistema de control de productos y stock</p>
+        </div>
+
+        <!-- Estadísticas -->
+        <div class="stats-grid" id="statsGrid">
+            <div class="stat-card">
+                <div class="stat-number" id="totalProducts">-</div>
+                <div class="stat-label">Total Productos</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="totalStock">-</div>
+                <div class="stat-label">Stock Total</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="totalValue">-</div>
+                <div class="stat-label">Valor Total</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="lowStock">-</div>
+                <div class="stat-label">Stock Bajo</div>
+            </div>
+        </div>
+
+        <!-- Acciones -->
+        <div class="inventory-actions">
+            <button onclick="showAddProductModal()" class="btn btn-success">
+                Agregar Producto
+            </button>
+            <button onclick="loadInventory()" class="btn btn-primary">
+                Actualizar Lista
+            </button>
+            <button onclick="exportInventory()" class="btn btn-outline">
+                Exportar Datos
+            </button>
+            <button onclick="goBack()" class="btn btn-secondary">
+                Volver al Panel
+            </button>
+        </div>
+
+        <!-- Tabla de Inventario -->
+        <div class="inventory-table-container">
+            <div id="inventoryContent">
+                <div class="loading">
+                    <div class="spinner"></div>
+                    Cargando inventario...
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para Agregar/Editar Producto -->
+    <div id="productModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle">Agregar Producto</h3>
+                <span class="close" onclick="closeModal()">&times;</span>
+            </div>
+            <form id="productForm">
+                <div class="form-group">
+                    <label for="productName">Nombre del Producto *</label>
+                    <input type="text" id="productName" name="nombre" required>
+                </div>
+                <div class="form-group">
+                    <label for="productDescription">Descripción</label>
+                    <textarea id="productDescription" name="descripcion" rows="3"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="productCategory">Categoría *</label>
+                    <select id="productCategory" name="categoria_id" required>
+                        <option value="">Seleccionar categoría...</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="productPrice">Precio *</label>
+                    <input type="number" id="productPrice" name="precio" step="0.01" min="0" required>
+                </div>
+                <div class="form-group">
+                    <label for="productStock">Stock Inicial *</label>
+                    <input type="number" id="productStock" name="stock" min="0" required>
+                </div>
+                <div class="form-group">
+                    <label for="productMinStock">Stock Mínimo</label>
+                    <input type="number" id="productMinStock" name="stock_minimo" min="0" value="0">
+                </div>
+                <div class="form-group">
+                    <label for="productProvider">Proveedor</label>
+                    <select id="productProvider" name="proveedor_id">
+                        <option value="">Seleccionar proveedor...</option>
+                    </select>
+                </div>
+                <div style="display: flex; gap: 1rem; justify-content: flex-end; margin-top: 2rem;">
+                    <button type="button" onclick="closeModal()" class="btn btn-outline">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="btn btn-success">
+                        Guardar Producto
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal para Actualizar Stock -->
+    <div id="stockModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Actualizar Stock</h3>
+                <span class="close" onclick="closeStockModal()">&times;</span>
+            </div>
+            <form id="stockForm">
+                <input type="hidden" id="stockProductId" name="producto_id">
+                <div class="form-group">
+                    <label for="stockProductName">Producto</label>
+                    <input type="text" id="stockProductName" readonly>
+                </div>
+                <div class="form-group">
+                    <label for="stockCurrent">Stock Actual</label>
+                    <input type="number" id="stockCurrent" readonly>
+                </div>
+                <div class="form-group">
+                    <label for="stockChange">Cambio de Stock</label>
+                    <input type="number" id="stockChange" name="cambio" required>
+                    <small style="color: #6c757d;">Usa números positivos para aumentar, negativos para disminuir</small>
+                </div>
+                <div class="form-group">
+                    <label for="stockReason">Motivo del Cambio</label>
+                    <select id="stockReason" name="motivo">
+                        <option value="entrada">Entrada de Mercancía</option>
+                        <option value="venta">Venta</option>
+                        <option value="ajuste">Ajuste de Inventario</option>
+                        <option value="perdida">Pérdida/Daño</option>
+                        <option value="devolucion">Devolución</option>
+                    </select>
+                </div>
+                <div style="display: flex; gap: 1rem; justify-content: flex-end; margin-top: 2rem;">
+                    <button type="button" onclick="closeStockModal()" class="btn btn-outline">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        Actualizar Stock
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="inventario.js"></script>
+</body>
+</html>
