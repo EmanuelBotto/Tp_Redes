@@ -220,7 +220,7 @@ async function testConnection() {
                 <h4>Estado de Conexión a Base de Datos</h4>
                 <p><strong>${statusIcon} ${result.message}</strong></p>
                 <p><small>Tipo: ${result.type}</small></p>
-                <p><small>Servidor: 192.168.44.100:1433 | Base de datos: Redes</small></p>
+                <p><small>Servidor: 192.168.0.100:1433 | Base de datos: Redes</small></p>
             </div>
         `;
         

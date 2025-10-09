@@ -42,57 +42,15 @@ const dbConfig = {
     user: "ema",
     password: "RedesEma2025!",
     options: {
-        encrypt: true,
+        encrypt: false,
         trustServerCertificate: true,
-        enableArithAbort: true,
-        requestTimeout: 30000,
-        connectionTimeout: 30000
-    },
-    pool: {
-        max: 10,
-        min: 0,
-        idleTimeoutMillis: 30000
+        enableArithAbort: true
     }
 };
-
-// Pool de conexiones global
-let pool = null;
 
 // ===============================================
 // FUNCIONES AUXILIARES
 // ===============================================
-
-/**
- * Inicializar pool de conexiones
- */
-async function inicializarPool() {
-    try {
-        if (!pool) {
-            console.log('🔍 Inicializando pool de conexiones (auth)...');
-            pool = await sql.connect(dbConfig);
-            console.log('✅ Pool de conexiones (auth) inicializado');
-        }
-        return pool;
-    } catch (error) {
-        console.error('❌ Error inicializando pool (auth):', error.message);
-        throw error;
-    }
-}
-
-/**
- * Obtener conexión del pool
- */
-async function obtenerConexion() {
-    try {
-        if (!pool) {
-            await inicializarPool();
-        }
-        return pool;
-    } catch (error) {
-        console.error('❌ Error obteniendo conexión (auth):', error.message);
-        throw error;
-    }
-}
 
 /**
  * Crear tabla de usuarios si no existe
@@ -100,7 +58,7 @@ async function obtenerConexion() {
  */
 async function crearTablaUsuarios() {
     try {
-        const connection = await obtenerConexion();
+        await sql.connect(dbConfig);
         
         const createTableQuery = `
             IF NOT EXISTS (SELECT * FROM sysobjects WHERE name='usuarios' AND xtype='U')
@@ -118,22 +76,24 @@ async function crearTablaUsuarios() {
             )
         `;
         
-        await connection.query(createTableQuery);
+        await sql.query(createTableQuery);
         console.log('✅ Tabla de usuarios creada/verificada');
         
         // Crear usuario administrador por defecto si no existe
-        const adminExists = await connection.query(`
+        const adminExists = await sql.query(`
             SELECT COUNT(*) as count FROM usuarios WHERE username = 'admin'
         `);
         
         if (adminExists.recordset[0].count === 0) {
             const adminPassword = await crearHashContraseña('Admin123!');
-            await connection.query(`
+            await sql.query(`
                 INSERT INTO usuarios (username, email, password_hash, role)
                 VALUES ('admin', 'admin@sistema.com', '${adminPassword}', 'admin')
             `);
             console.log('✅ Usuario administrador creado (admin/Admin123!)');
         }
+        
+        await sql.close();
     } catch (error) {
         console.error('❌ Error creando tabla de usuarios:', error);
     }
@@ -155,15 +115,16 @@ router.post('/register', validacionRegistro, validarEntrada, async (req, res) =>
         const sanitizedUsername = sanitizarString(username);
         const sanitizedEmail = sanitizarString(email);
         
-        const connection = await obtenerConexion();
+        await sql.connect(dbConfig);
         
         // Verificar si el usuario ya existe
-        const existingUser = await connection.query(`
+        const existingUser = await sql.query(`
             SELECT id FROM usuarios 
             WHERE username = '${sanitizedUsername}' OR email = '${sanitizedEmail}'
         `);
         
         if (existingUser.recordset.length > 0) {
+            await sql.close();
             return res.status(400).json({
                 success: false,
                 message: 'El nombre de usuario o email ya existe'
@@ -174,10 +135,12 @@ router.post('/register', validacionRegistro, validarEntrada, async (req, res) =>
         const passwordHash = await crearHashContraseña(password);
         
         // Insertar nuevo usuario
-        await connection.query(`
+        await sql.query(`
             INSERT INTO usuarios (username, email, password_hash)
             VALUES ('${sanitizedUsername}', '${sanitizedEmail}', '${passwordHash}')
         `);
+        
+        await sql.close();
         
         res.status(201).json({
             success: true,
@@ -226,10 +189,10 @@ router.post('/login', async (req, res) => {
         // Sanitizar entrada
         const sanitizedUsername = sanitizarString(username);
         
-        const connection = await obtenerConexion();
+        await sql.connect(dbConfig);
         
         // Buscar usuario
-        const userResult = await connection.query(`
+        const userResult = await sql.query(`
             SELECT id, username, email, password_hash, role, is_active, 
                    login_attempts, locked_until
             FROM usuarios 
@@ -237,6 +200,7 @@ router.post('/login', async (req, res) => {
         `);
         
         if (userResult.recordset.length === 0) {
+            await sql.close();
             return res.status(401).json({
                 success: false,
                 message: 'Credenciales inválidas'
@@ -247,6 +211,7 @@ router.post('/login', async (req, res) => {
         
         // Verificar si la cuenta está bloqueada
         if (user.locked_until && new Date() < new Date(user.locked_until)) {
+            await sql.close();
             return res.status(423).json({
                 success: false,
                 message: 'Cuenta bloqueada temporalmente. Intenta más tarde.'
@@ -255,6 +220,7 @@ router.post('/login', async (req, res) => {
         
         // Verificar si la cuenta está activa
         if (!user.is_active) {
+            await sql.close();
             return res.status(403).json({
                 success: false,
                 message: 'Cuenta desactivada'
@@ -269,12 +235,13 @@ router.post('/login', async (req, res) => {
             const newAttempts = user.login_attempts + 1;
             const lockUntil = newAttempts >= 5 ? new Date(Date.now() + 15 * 60 * 1000) : null;
             
-            await connection.query(`
+            await sql.query(`
                 UPDATE usuarios 
                 SET login_attempts = ${newAttempts}, locked_until = ${lockUntil ? `'${lockUntil.toISOString()}'` : 'NULL'}
                 WHERE id = ${user.id}
             `);
             
+            await sql.close();
             return res.status(401).json({
                 success: false,
                 message: 'Credenciales inválidas'
@@ -282,11 +249,13 @@ router.post('/login', async (req, res) => {
         }
         
         // Login exitoso - resetear intentos fallidos
-        await connection.query(`
+        await sql.query(`
             UPDATE usuarios 
             SET login_attempts = 0, locked_until = NULL, last_login = GETDATE()
             WHERE id = ${user.id}
         `);
+        
+        await sql.close();
         
         // Generar token JWT
         const token = generarToken(user);
@@ -330,13 +299,15 @@ router.get('/verify', verificarToken, (req, res) => {
  */
 router.get('/profile', verificarToken, async (req, res) => {
     try {
-        const connection = await obtenerConexion();
+        await sql.connect(dbConfig);
         
-        const userResult = await connection.query(`
+        const userResult = await sql.query(`
             SELECT id, username, email, role, created_at, last_login
             FROM usuarios 
             WHERE id = ${req.user.id}
         `);
+        
+        await sql.close();
         
         if (userResult.recordset.length === 0) {
             return res.status(404).json({
@@ -378,13 +349,15 @@ router.get('/usuarios', verificarToken, async (req, res) => {
             });
         }
 
-        const connection = await obtenerConexion();
+        await sql.connect(dbConfig);
         
-        const result = await connection.query(`
+        const result = await sql.query(`
             SELECT id, username, email, role, created_at, last_login, is_active, login_attempts
             FROM usuarios 
             ORDER BY created_at DESC
         `);
+        
+        await sql.close();
         
         res.json({
             success: true,
@@ -421,15 +394,16 @@ router.post('/usuarios', verificarToken, validacionRegistro, validarEntrada, asy
         const sanitizedUsername = sanitizarString(username);
         const sanitizedEmail = sanitizarString(email);
         
-        const connection = await obtenerConexion();
+        await sql.connect(dbConfig);
         
         // Verificar si el usuario ya existe
-        const existingUser = await connection.query(`
+        const existingUser = await sql.query(`
             SELECT id FROM usuarios 
             WHERE username = '${sanitizedUsername}' OR email = '${sanitizedEmail}'
         `);
         
         if (existingUser.recordset.length > 0) {
+            await sql.close();
             return res.status(400).json({
                 success: false,
                 message: 'El nombre de usuario o email ya existe'
@@ -440,10 +414,12 @@ router.post('/usuarios', verificarToken, validacionRegistro, validarEntrada, asy
         const passwordHash = await crearHashContraseña(password);
         
         // Insertar nuevo usuario
-        await connection.query(`
+        await sql.query(`
             INSERT INTO usuarios (username, email, password_hash, role)
             VALUES ('${sanitizedUsername}', '${sanitizedEmail}', '${passwordHash}', '${role}')
         `);
+        
+        await sql.close();
         
         res.status(201).json({
             success: true,
@@ -477,14 +453,15 @@ router.put('/usuarios/:id', verificarToken, async (req, res) => {
         const { id } = req.params;
         const { username, email, role, is_active } = req.body;
         
-        const connection = await obtenerConexion();
+        await sql.connect(dbConfig);
         
         // Verificar que el usuario existe
-        const userExists = await connection.query(`
+        const userExists = await sql.query(`
             SELECT id FROM usuarios WHERE id = ${id}
         `);
         
         if (userExists.recordset.length === 0) {
+            await sql.close();
             return res.status(404).json({
                 success: false,
                 message: 'Usuario no encontrado'
@@ -499,17 +476,20 @@ router.put('/usuarios/:id', verificarToken, async (req, res) => {
         if (typeof is_active === 'boolean') updateFields.push(`is_active = ${is_active ? 1 : 0}`);
         
         if (updateFields.length === 0) {
+            await sql.close();
             return res.status(400).json({
                 success: false,
                 message: 'No hay campos para actualizar'
             });
         }
         
-        await connection.query(`
+        await sql.query(`
             UPDATE usuarios 
             SET ${updateFields.join(', ')}
             WHERE id = ${id}
         `);
+        
+        await sql.close();
         
         res.json({
             success: true,
@@ -550,14 +530,15 @@ router.delete('/usuarios/:id', verificarToken, async (req, res) => {
             });
         }
         
-        const connection = await obtenerConexion();
+        await sql.connect(dbConfig);
         
         // Verificar que el usuario existe
-        const userExists = await connection.query(`
+        const userExists = await sql.query(`
             SELECT id FROM usuarios WHERE id = ${id}
         `);
         
         if (userExists.recordset.length === 0) {
+            await sql.close();
             return res.status(404).json({
                 success: false,
                 message: 'Usuario no encontrado'
@@ -565,9 +546,11 @@ router.delete('/usuarios/:id', verificarToken, async (req, res) => {
         }
         
         // Eliminar usuario
-        await connection.query(`
+        await sql.query(`
             DELETE FROM usuarios WHERE id = ${id}
         `);
+        
+        await sql.close();
         
         res.json({
             success: true,
