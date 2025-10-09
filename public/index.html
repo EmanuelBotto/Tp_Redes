@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Gestión de Inventario</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <!-- ===============================================
+             HEADER PRINCIPAL
+             =============================================== -->
+        <header class="header">
+            <div class="header-left">
+                <h1>Sistema de Gestión de Inventario</h1>
+                <p>Conectado a: 192.168.44.100 - Base de datos: Redes</p>
+            </div>
+            <div class="header-right">
+                <div class="user-info">
+                    <span id="userDisplay">Cargando...</span>
+                    <button onclick="irAAdminUsuarios()" class="btn btn-outline" id="adminBtn" style="display: none;">
+                        Admin Usuarios
+                    </button>
+                    <button onclick="logout()" class="btn btn-danger">
+                        Cerrar Sesión
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- ===============================================
+             BARRA DE ACCIONES SUPERIOR
+             =============================================== -->
+        <nav class="action-bar">
+            <div class="action-buttons">
+                <button onclick="goToInventory()" class="btn btn-success">
+                    Gestión de Inventario
+                </button>
+                <button onclick="loadResumen()" class="btn btn-primary">
+                    Ver Resumen
+                </button>
+                <button onclick="showTableSection()" class="btn btn-info">
+                    Explorar Datos
+                </button>
+                <button onclick="testConnection()" class="btn btn-warning">
+                    Probar Conexión
+                </button>
+                <button onclick="loadTablesInfo()" class="btn btn-outline">
+                    Ver Estructura
+                </button>
+                <button onclick="irAAdminUsuarios()" class="btn btn-outline" id="adminBtnBar" style="display: none;">
+                    Admin Usuarios
+                </button>
+            </div>
+            <div class="action-status">
+                <span id="connectionStatus" class="status-indicator">Verificando...</span>
+            </div>
+        </nav>
+
+        <!-- ===============================================
+             CONTENIDO PRINCIPAL
+             =============================================== -->
+        <main class="main-content">
+            <!-- Layout principal con sidebar -->
+            <div class="main-layout">
+                <!-- ===============================================
+                     CONTENIDO PRINCIPAL (INFORMACIÓN)
+                     =============================================== -->
+                <div class="main-panel">
+                    <!-- ===============================================
+                         SECCIÓN DE RESULTADOS PRINCIPALES
+                         =============================================== -->
+                    <section class="section">
+                        <div class="section-content">
+                            <!-- Resumen del inventario -->
+                            <div id="resumenResult" class="result-container"></div>
+                            
+                            <!-- Resultados de conexión -->
+                            <div id="connectionResult" class="result-container"></div>
+                            
+                            <!-- Exploración de datos -->
+                            <div id="dataSection" class="data-section" style="display: none;">
+                                <h3>Exploración de Datos</h3>
+                                <div class="table-controls">
+                                    <div id="tableButtons" class="table-buttons"></div>
+                                    <button onclick="hideTableSection()" class="btn btn-outline btn-sm">
+                                        Ocultar
+                                    </button>
+                                </div>
+                                <div id="dataTable" class="table-container"></div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- ===============================================
+                     SIDEBAR - ESTADO DEL SISTEMA
+                     =============================================== -->
+                <aside class="sidebar">
+                    <!-- ===============================================
+                         ESTADO DE CONEXIÓN
+                         =============================================== -->
+                    <section class="section">
+                        <div class="section-header">
+                            <h3>Estado del Sistema</h3>
+                        </div>
+                        <div class="section-content">
+                            <div class="status-item">
+                                <strong>Servidor</strong>
+                                <code>192.168.44.100:1433</code>
+                            </div>
+                            <div class="status-item">
+                                <strong>Base de Datos</strong>
+                                <code>Redes</code>
+                            </div>
+                            <div class="status-item">
+                                <strong>Usuario</strong>
+                                <code>ema</code>
+                            </div>
+                            <div class="status-item">
+                                <strong>Estado</strong>
+                                <span id="connectionStatusSidebar" class="text-muted">Verificando...</span>
+                            </div>
+                        </div>
+                    </section>
+                </aside>
+            </div>
+        </main>
+
+        <!-- ===============================================
+             FOOTER
+             =============================================== -->
+        <footer style="background: #f8f9fa; padding: 1rem 2rem; border-top: 1px solid #e9ecef; text-align: center; color: #6c757d; font-size: 0.9rem;">
+            <p>Sistema de Gestión de Inventario - Desarrollado con Node.js y Express</p>
+        </footer>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

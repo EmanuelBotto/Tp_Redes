@@ -25,12 +25,6 @@ Sistema web completo de gestión de inventario desarrollado en Node.js con Expre
 - ✅ **Gestión de sesiones**: Control de sesiones activas
 - ✅ **Bloqueo de cuentas**: Protección contra intentos de intrusión
 
-### 🧪 Pruebas de Seguridad
-- ✅ **Pruebas de penetración**: Scripts automatizados de seguridad
-- ✅ **Análisis de red**: Integración con nmap y Wireshark
-- ✅ **Reportes de vulnerabilidades**: Generación automática de reportes
-- ✅ **Monitoreo continuo**: Herramientas de auditoría de seguridad
-
 ## 🚀 Instalación y Configuración
 
 ### 1. Instalar dependencias
@@ -78,14 +72,18 @@ tp-redes/
 │   ├── login.html                   # Página de login
 │   ├── test-login.html              # Página de prueba de login
 │   ├── admin-usuarios.html          # Panel de administración
+│   ├── inventario.html              # Gestión de inventario
 │   ├── script.js                    # JavaScript del frontend
+│   ├── inventario.js                # JavaScript del inventario
 │   └── styles.css                   # Estilos CSS
 ├── seguridad/                       # Módulos de seguridad
 │   ├── configuracion-seguridad.js   # Configuraciones de seguridad
 │   └── rutas-autenticacion.js       # Rutas de autenticación
 ├── ssl/                            # Certificados SSL (generados automáticamente)
 ├── server.js                       # Servidor principal
+├── https-server.js                 # Configuración HTTPS
 ├── package.json                    # Dependencias y scripts
+├── env.example                     # Variables de entorno
 └── README.md                       # Este archivo
 ```
 
@@ -150,71 +148,6 @@ tp-redes/
 - **Configuración HTTPS** lista para producción
 - **CORS configurado** para seguridad
 
-## 🧪 Pruebas de Seguridad
-
-### Scripts de Prueba Incluidos
-
-```bash
-# Generar certificados SSL
-npm run generate-ssl
-
-# Configurar medidas de seguridad
-npm run setup-security
-
-# Ejecutar pruebas de penetración
-npm run security-test
-
-# Análisis de red con nmap
-npm run network-analysis
-
-# Auditoría completa de seguridad
-npm run security-audit
-```
-
-### Herramientas de Análisis
-- **nmap**: Escaneo de puertos y servicios
-- **Wireshark**: Análisis de tráfico de red
-- **Scripts automatizados**: Pruebas de vulnerabilidades
-- **Reportes de seguridad**: Documentación de hallazgos
-
-## 🔧 Configuración Avanzada
-
-### Variables de Entorno
-
-Crea un archivo `.env` para configuraciones personalizadas:
-
-```env
-# Base de datos
-DB_SERVER=192.168.0.100
-DB_PORT=1433
-DB_NAME=Redes
-DB_USER=ema
-DB_PASSWORD=RedesEma2025!
-
-# Seguridad
-JWT_SECRET=tu_clave_secreta_muy_segura_2025
-SESSION_SECRET=tu_sesion_secreta_2025
-
-# Servidor
-PORT=3000
-HTTPS_PORT=3443
-NODE_ENV=development
-
-# SSL (para producción)
-SSL_KEY=./ssl/private-key.pem
-SSL_CERT=./ssl/certificate.pem
-```
-
-### Configuración de Producción
-
-Para usar en producción:
-
-1. **Obtener certificados SSL válidos** de una CA
-2. **Configurar variables de entorno** apropiadas
-3. **Cambiar contraseñas por defecto**
-4. **Configurar firewall** y seguridad de red
-5. **Habilitar logs de seguridad**
-
 ## 📊 API Endpoints
 
 ### Autenticación
@@ -256,37 +189,14 @@ Para usar en producción:
 3. Revisar logs del servidor para errores
 4. Verificar configuración JWT
 
-### Error de CSP (Content Security Policy)
-1. El sistema está configurado para deshabilitar CSP en desarrollo
-2. Para producción, configurar CSP apropiadamente
-3. Revisar `seguridad/configuracion-seguridad.js`
+## 🔗 Enlaces Útiles
 
-## 📝 Logs y Monitoreo
-
-### Logs del Sistema
-- **Conexiones de base de datos**: Registro de intentos de conexión
-- **Autenticación**: Logs de login exitosos y fallidos
-- **Errores de seguridad**: Registro de intentos de intrusión
-- **Actividad de usuarios**: Seguimiento de acciones importantes
-
-### Monitoreo Recomendado
-- **Uso de CPU y memoria** del servidor
-- **Conexiones activas** a la base de datos
-- **Intentos de login fallidos** por IP
-- **Errores de aplicación** y excepciones
-
-## 🤝 Contribución
-
-Para contribuir al proyecto:
-
-1. **Fork** el repositorio
-2. **Crear rama** para nueva funcionalidad
-3. **Implementar cambios** con pruebas
-4. **Crear Pull Request** con descripción detallada
-
-## 📄 Licencia
-
-Este proyecto está desarrollado para fines educativos y de demostración de seguridad en aplicaciones web.
+- **Panel Principal**: http://localhost:3000
+- **Login**: http://localhost:3000/login
+- **Test Login**: http://localhost:3000/test-login
+- **Admin Usuarios**: http://localhost:3000/admin-usuarios
+- **Gestión de Inventario**: http://localhost:3000/inventario.html
+- **HTTPS (si configurado)**: https://localhost:3443
 
 ## 👨‍💻 Autor
 
@@ -294,14 +204,6 @@ Este proyecto está desarrollado para fines educativos y de demostración de seg
 
 ---
 
-## 🔗 Enlaces Útiles
+*Sistema desarrollado con Node.js, Express, SQL Server y medidas de seguridad avanzadas.*
 
-- **Panel Principal**: http://localhost:3000
-- **Login**: http://localhost:3000/login
-- **Test Login**: http://localhost:3000/test-login
-- **Admin Usuarios**: http://localhost:3000/admin-usuarios
-- **HTTPS (si configurado)**: https://localhost:3443
 
----
-
-*Sistema desarrollado con Node.js, Express, SQL Server y medidas de seguridad avanzadas.*# Tp_Redes
